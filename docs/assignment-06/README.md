@@ -1,5 +1,16 @@
 # Assignment #06 — "Attach a link to a task": code-based vs low-code
 
+## Links
+
+| What                                     | URL                                                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Source code (this repository)            | https://github.com/Theleriz/taskboot-code-vs-lowcode                                                            |
+| Starting version                         | tag [`baseline-2.1.0`](https://github.com/Theleriz/taskboot-code-vs-lowcode/tree/baseline-2.1.0) (first commit) |
+| Code-based app, live (Vercel)            | https://taskboot-code-vs-lowcode.vercel.app/                                                                    |
+| Low-code app, live (Appsmith, view-only) | https://app.appsmith.com/app/taskboot-attach-link-lowcode/page1-6b0d709490278fc74c68d86e                        |
+
+To try the feature: add a task, click its card, and use the «Ссылки» (Links) section of the details panel.
+
 | Document                               | Contents                                                                                                    |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [requirements.md](requirements.md)     | Feature contract: user, problem, scope, inputs/outputs, rules R1–R7, acceptance criteria, the 12-case suite |

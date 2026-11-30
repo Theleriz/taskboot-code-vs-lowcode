@@ -24,6 +24,8 @@ A case passes only if **all three** match: the exact error message (or none), th
 | T12 | error then corrected        | added `https://example.net/`; 2 links                 | added — **Pass**                             | added — **Pass**                                        | added — **Pass**                  |
 |     | **Total**                   |                                                       | **5 / 12**                                   | **12 / 12**                                             | **12 / 12**                       |
 
+The same suite was also run against the production deployment on Vercel (https://taskboot-code-vs-lowcode.vercel.app/): **12 / 12** (`vercel-ui-check.json`).
+
 Raw data: `baseline-ui-check.json`, `code-ui-check.json`, `lowcode-ui-check.json`; screenshots
 `baseline-T*.png`, `code-T*.png`, `lowcode-T*.png` (submission evidence folder).
 
