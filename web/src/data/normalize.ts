@@ -17,7 +17,7 @@ import {
   THEME_MODES,
 } from './model.ts';
 import { CURRENT_SCHEMA_VERSION } from './schema.ts';
-import { normalizeUrl } from './url.ts';
+import { validateNewLink } from './linkRules.ts';
 
 // Turns anything (a parsed JSON file, legacy storage) into valid AppData.
 // Same rules as the legacy web app and the native Store: records without a title are dropped,
@@ -63,8 +63,9 @@ function normalizeChecklist(v: unknown): CheckItem[] {
 function normalizeLinks(v: unknown): LinkItem[] {
   const links: LinkItem[] = [];
   for (const l of list(v).filter(isRecord)) {
-    const url = normalizeUrl(l.url);
-    if (url) links.push({ id: str(l.id), url, label: str(l.label).trim() });
+    // Imported and stored links pass the same rules R1–R7 as the form (review finding F1).
+    const check = validateNewLink(l.url, str(l.label), links);
+    if (check.ok) links.push({ id: str(l.id), url: check.url, label: check.label });
   }
   return uniqueIds(links);
 }

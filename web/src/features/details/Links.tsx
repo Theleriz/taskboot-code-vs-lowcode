@@ -1,26 +1,31 @@
 import { useState } from 'react';
 import type { LinkItem, Task } from '../../data/model.ts';
 import { newId } from '../../data/ids.ts';
-import { normalizeUrl } from '../../data/url.ts';
+import { type LinkCheck, type LinkError, validateNewLink } from '../../data/linkRules.ts';
 import { useAppData, usePlatform } from '../../state/hooks.ts';
-import { addLink, removeLink, updateLink } from '../../state/ops.ts';
+import { attachLink, removeLink, updateLink } from '../../state/ops.ts';
 import { hostOf } from '../../ui/format.ts';
 import { Icon, IconButton } from '../../ui/Icon.tsx';
+import { LINK_ERROR_MESSAGES } from './linkMessages.ts';
 
 function LinkForm({
   initial,
   submitLabel,
+  validate,
   onSubmit,
   onCancel,
 }: {
   initial: { url: string; label: string };
   submitLabel: string;
+  /** Input validation (R1–R7); the form only shows its result. */
+  validate: (url: string, label: string) => LinkCheck;
   onSubmit: (url: string, label: string) => void;
   onCancel?: () => void;
 }) {
   const [url, setUrl] = useState(initial.url);
   const [label, setLabel] = useState(initial.label);
-  const [invalid, setInvalid] = useState(false);
+  const [error, setError] = useState<LinkError | null>(null);
+  const invalid = error !== null;
 
   return (
     <form
@@ -28,9 +33,10 @@ function LinkForm({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        // F-89: empty or invalid addresses are not accepted.
-        if (!normalizeUrl(url)) {
-          setInvalid(true);
+        // F-89 + assignment #06 rules: on error nothing is saved and the inputs keep their values.
+        const check = validate(url, label);
+        if (!check.ok) {
+          setError(check.error);
           return;
         }
         onSubmit(url, label);
@@ -57,21 +63,25 @@ function LinkForm({
           value={url}
           onChange={(e) => {
             setUrl(e.target.value);
-            setInvalid(false);
+            setError(null);
           }}
         />
         <input
           className="input"
           placeholder="Подпись (необязательно)"
-          maxLength={200}
           aria-label="Подпись ссылки"
           autoComplete="off"
           value={label}
-          onChange={(e) => setLabel(e.target.value)}
+          onChange={(e) => {
+            setLabel(e.target.value);
+            setError(null);
+          }}
         />
       </div>
-      {invalid && (
-        <div className="field-error">Введите корректный адрес, например https://example.com</div>
+      {error && (
+        <div className="field-error" role="alert">
+          {LINK_ERROR_MESSAGES[error]}
+        </div>
       )}
       <div className="row">
         <button className="btn" type="submit">
@@ -142,6 +152,13 @@ export function Links({ task }: { task: Task }) {
               <LinkForm
                 initial={link}
                 submitLabel="Сохранить"
+                validate={(url, label) =>
+                  validateNewLink(
+                    url,
+                    label,
+                    task.links.filter((l) => l.id !== link.id),
+                  )
+                }
                 onSubmit={(url, label) => {
                   apply((d) => updateLink(d, task.id, link.id, url, label));
                   setEditing(null);
@@ -162,9 +179,12 @@ export function Links({ task }: { task: Task }) {
       <LinkForm
         initial={{ url: '', label: '' }}
         submitLabel="Добавить ссылку"
+        validate={(url, label) => validateNewLink(url, label, task.links)}
         onSubmit={(url, label) => {
           const id = newId();
-          apply((d) => addLink(d, task.id, url, label, id));
+          apply((d) => {
+            attachLink(d, task.id, url, label, id);
+          });
         }}
       />
     </section>

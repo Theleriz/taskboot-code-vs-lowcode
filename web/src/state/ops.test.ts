@@ -67,7 +67,7 @@ describe('ops', () => {
     const d = withTask();
     expect(addLink(d, 't1', 'javascript:alert(1)', '', 'l0')).toBe(false);
     expect(addLink(d, 't1', 'example.com', ' Ex ', 'l1')).toBe(true);
-    expect(updateLink(d, 't1', 'l1', 'not a url', '')).toBe(false);
+    expect(updateLink(d, 't1', 'l1', 'not a url', '')).toMatchObject({ ok: false });
     expect(d.tasks[0]?.links).toEqual([{ id: 'l1', url: 'https://example.com/', label: 'Ex' }]);
     addChecklistItem(d, 't1', 'step', 'c1');
     deleteTask(d, 't1');

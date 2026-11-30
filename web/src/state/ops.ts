@@ -4,13 +4,14 @@
 
 import {
   type AppData,
+  type LinkItem,
   type Quadrant,
   type Status,
   type Task,
   type ThemeSettings,
   DURATION_LIMITS,
 } from '../data/model.ts';
-import { normalizeUrl } from '../data/url.ts';
+import { type LinkCheck, type LinkError, validateNewLink } from '../data/linkRules.ts';
 
 const clampMinutes = (v: number, limits: { min: number; max: number }) =>
   Math.min(limits.max, Math.max(limits.min, Math.round(v)));
@@ -94,6 +95,26 @@ export function removeChecklistItem(d: AppData, taskId: string, itemId: string) 
 
 /* ---------- Links (F-82, F-89) ---------- */
 
+export type AttachLinkResult =
+  { ok: true; link: LinkItem } | { ok: false; error: LinkError | 'no_task' };
+
+/** Core logic of "Attach a link to a task" (assignment #06, rules R1–R7). The task is unchanged on error. */
+export function attachLink(
+  d: AppData,
+  taskId: string,
+  url: string,
+  label: string,
+  id: string,
+): AttachLinkResult {
+  const task = findTask(d, taskId);
+  if (!task) return { ok: false, error: 'no_task' };
+  const check = validateNewLink(url, label, task.links);
+  if (!check.ok) return check;
+  const link: LinkItem = { id, url: check.url, label: check.label };
+  task.links.push(link);
+  return { ok: true, link };
+}
+
 export function addLink(
   d: AppData,
   taskId: string,
@@ -101,11 +122,7 @@ export function addLink(
   label: string,
   id: string,
 ): boolean {
-  const task = findTask(d, taskId);
-  const normalized = normalizeUrl(url);
-  if (!task || !normalized) return false;
-  task.links.push({ id, url: normalized, label: label.trim() });
-  return true;
+  return attachLink(d, taskId, url, label, id).ok;
 }
 
 export function updateLink(
@@ -114,13 +131,16 @@ export function updateLink(
   linkId: string,
   url: string,
   label: string,
-): boolean {
-  const link = findTask(d, taskId)?.links.find((l) => l.id === linkId);
-  const normalized = normalizeUrl(url);
-  if (!link || !normalized) return false;
-  link.url = normalized;
-  link.label = label.trim();
-  return true;
+): LinkCheck | { ok: false; error: 'no_task' } {
+  const task = findTask(d, taskId);
+  const link = task?.links.find((l) => l.id === linkId);
+  if (!task || !link) return { ok: false, error: 'no_task' };
+  const others = task.links.filter((l) => l.id !== linkId);
+  const check = validateNewLink(url, label, others);
+  if (!check.ok) return check;
+  link.url = check.url;
+  link.label = check.label;
+  return check;
 }
 
 export function removeLink(d: AppData, taskId: string, linkId: string) {
